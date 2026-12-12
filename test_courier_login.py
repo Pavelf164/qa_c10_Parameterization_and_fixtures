@@ -1,54 +1,26 @@
-import os
-
+# test_courier_login.py
 import pytest
-import requests
-from dotenv import load_dotenv
 
-load_dotenv()
-
-BASE_URL = os.getenv("BASE_URL")
-
-
-class TestCourierLogin:
-
-    @pytest.mark.parametrize(
-        "login_type, password_type, expected_status",
-        [
-            # TODO: добавьте минимум 3 набора данных.
-            # Должны быть позитивные и негативные сценарии.
-            #
-            # Например:
-            # ("valid", "valid", 200),
-            # ("missing", "valid", 400),
-            # ("valid", "missing", 400),
-            # ("invalid", "valid", 404),
-        ],
-    )
-    def test_courier_login(
-        self,
-        courier,
-        login_type,
-        password_type,
-        expected_status,
-    ):
-        # TODO: подготовьте login и password для каждого сценария.
-        #
-        # Для позитивного сценария используйте данные
-        # созданного фикстурой курьера.
-        #
-        # Для негативных сценариев сформируйте необходимые
-        # некорректные или отсутствующие данные.
-
-        login = None
-        password = None
-
-        payload = {
-            "login": login,
-            "password": password,
-        }
-
-        # TODO: отправьте POST /api/v1/courier/login.
-        response = None
-
-        # TODO: проверьте ожидаемый статус ответа.
-        assert response.status_code == expected_status
+@pytest.mark.parametrize(
+    "payload,expected_status,expected_key",
+    [
+        ({"login": "valid_user", "password": "valid_pass"}, 200, "id"),
+        ({"password": "valid_pass"}, 400, "message"),
+        ({"login": "valid_user"}, 400, "message"),
+        ({"login": "wrong", "password": "wrong"}, 401, "message"),
+    ],
+    ids=["valid-credentials", "missing-login", "missing-password", "unknown-courier"]
+)
+def test_login_scenarios(client, payload, expected_status, expected_key):
+    # client — это TestClient из conftest.py. Он сам знает, куда стучаться.
+    # Ему не нужен URL, ему нужно только приложение (app).
+    
+    response = client.post("/api/v1/couriers/login", json=payload)
+    
+    assert response.status_code == expected_status
+    data = response.json()
+    
+    if expected_status == 200:
+        assert "id" in data
+    else:
+        assert "message" in data
